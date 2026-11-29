@@ -1,7 +1,8 @@
 # Project 1: Retail & Ecommerce – Multi-Vendor Marketplace Platform
 > **Axlero Startup Launch Kit** | MERN Multi-Vendor Infrastructure
 
-[![Backend Verification](https://img.shields.io/badge/Backend%20Verification-23%2F23%20Passing-brightgreen)](#automated-testing)
+[![Backend Verification](https://img.shields.io/badge/Backend%20Verification-28%2F28%20Passing-brightgreen)](#automated-testing)
+[![Cart State Engine](https://img.shields.io/badge/Cart%20Invariants-100%25%20Passing-brightgreen)](#cart-state-management--data-integrity)
 [![Frontend Build](https://img.shields.io/badge/Frontend-Vite%20%2B%20React%2018-blue)](#frontend-architecture)
 [![Performance](https://img.shields.io/badge/Lighthouse-85%2B%20Ready%20(Code--Splitting)-success)](#performance--optimization)
 [![API Docs](https://img.shields.io/badge/Swagger-OpenAPI%203.0-orange)](http://localhost:5000/api/docs)
@@ -12,12 +13,12 @@
 ## 📌 System Context & Problem Statement
 The rise of D2C (Direct-to-Consumer) brands requires robust multi-vendor digital infrastructure. Traditional e-commerce templates often fail to provide isolated vendor dashboards, unified cart management across different sellers, and split-payment architecture. 
 
-This platform serves as a launch kit for scalable multi-vendor marketplaces, allowing independent sellers to manage localized catalogs and inventory while offering consumers a unified storefront.
+This platform serves as a launch kit for scalable multi-vendor marketplaces, allowing independent sellers to manage localized catalogs and inventory while offering consumers a unified storefront with zero cross-vendor data contamination.
 
 ### End-User Personas
 1. **Platform Admin**: Manages vendor approvals, platform commissions, and global categories.
 2. **Vendors (Sellers)**: Isolated dashboard to upload products with photos, track localized inventory, and manage order fulfillment.
-3. **Customers**: Single unified shopping cart across multiple vendors and seamless checkout.
+3. **Customers**: Single unified shopping cart across multiple vendors and seamless checkout with split vendor fulfillment.
 
 ---
 
@@ -41,6 +42,17 @@ This platform serves as a launch kit for scalable multi-vendor marketplaces, all
 - [x] **Product Create & Edit Forms**: Dual-mode form with drag-and-drop file upload, live client-side preview, and instant storefront card preview.
 - [x] **Route Code-Splitting**: Lazy-loaded routes (`React.lazy()` and `<Suspense>`) targeting Lighthouse 85+ performance scores.
 
+### Week 3: Consumer Storefront & Cart State Management (Nov 23 – Nov 29)
+- [x] **Public Product Discovery & Multi-Facet Filtering API**: `GET /api/v1/products` supporting category filters, min/max price bounds, keyword search, vendor filtering, sorting, and pagination with inventory stock invariants.
+- [x] **Global Cart State Engine (`CartContext.jsx`)**: Context API + `useReducer` engine with localStorage persistence, automatic rehydration, and inventory limits (`quantity <= product.stock`).
+- [x] **Multi-Vendor Bucket Aggregation**: Derived state grouping items by `vendorId` into discrete vendor buckets with per-vendor subtotals and **zero cross-vendor contamination**.
+- [x] **Multi-Faceted Filter Sidebar (`FilterSidebar.jsx`)**: Category chips, min/max price inputs and quick presets, stock availability toggle, and mobile responsive sheet.
+- [x] **Consumer Storefront Catalog (`Storefront.jsx`)**: Hero announcement, debounced search, sorting dropdown, active filter badges with individual removal, and responsive product grid.
+- [x] **Product Detail Modal & Stepper (`ProductDetailModal.jsx`)**: High-res image display, verified vendor trust card, and dynamic stepper with real-time stock limits.
+- [x] **Dedicated Multi-Vendor Cart Page (`CartPage.jsx`)**: Line items partitioned by vendor, per-vendor dispatch notes, line item subtotal calculations, and order summary sidebar.
+- [x] **Multi-Vendor Split Checkout Workflow (`CheckoutPage.jsx`)**: Shipping address validation, mock payment channels (Card, UPI, COD), automated order reference (`AXL-XXXXXX`), per-vendor tracking codes (`TRK-XXXX`), and cart clearing.
+- [x] **Lighthouse 85+ Performance Compliance**: Route-level code-splitting with `React.lazy()` ensuring all new views are isolated to sub-10 kB gzip chunks.
+
 ---
 
 ## 🏛️ Architecture Overview
@@ -62,13 +74,13 @@ This platform serves as a launch kit for scalable multi-vendor marketplaces, all
 
 ### Monorepo Structure
 ```text
-Project-1-Retail-Ecommerce-Multi-Vendor-Marketplace-Platform/
+Project-1/
 ├── backend/
 │   ├── docs/
 │   │   ├── openapi.json                  # OpenAPI 3.0 specification
 │   │   └── postman_collection.json       # Complete Postman v2.1 test collection
 │   ├── scripts/
-│   │   └── verify.js                     # 23-point automated verification runner
+│   │   └── verify.js                     # 28-point automated verification runner
 │   ├── src/
 │   │   ├── application/services/         # UserService, ProductService
 │   │   ├── config/                       # Mongoose db.js, Zod env.js
@@ -88,11 +100,16 @@ Project-1-Retail-Ecommerce-Multi-Vendor-Marketplace-Platform/
 │   ├── .env.example
 │   └── package.json
 └── frontend/
+    ├── scripts/
+    │   └── verify-cart.js                # Unit verification for cart invariants & multi-vendor aggregation
     ├── src/
     │   ├── api/                          # Axios client.js, authService, productService
-    │   ├── components/                   # ProtectedRoute.jsx, VendorLayout.jsx
-    │   ├── context/                      # AuthContext.jsx
+    │   ├── components/                   # Navbar.jsx, FilterSidebar.jsx, ProductDetailModal.jsx, ProtectedRoute.jsx, VendorLayout.jsx
+    │   ├── context/                      # AuthContext.jsx, CartContext.jsx
     │   ├── pages/
+    │   │   ├── Storefront.jsx            # Public marketplace catalog with search, filters & pagination
+    │   │   ├── CartPage.jsx              # Multi-vendor grouped line items with per-vendor subtotals
+    │   │   ├── CheckoutPage.jsx          # Shipping details, payment simulation & split order receipt
     │   │   ├── VendorLogin.jsx           # Sign in view with demo fill helper
     │   │   ├── VendorRegister.jsx        # Vendor store onboarding
     │   │   ├── DashboardHome.jsx         # Live metrics, stock counters, recent listings
@@ -118,6 +135,7 @@ Project-1-Retail-Ecommerce-Multi-Vendor-Marketplace-Platform/
 | `/api/v1/auth/me` | `GET` | Protected | Authenticated | Current authenticated profile |
 | `/api/v1/auth/vendor/dashboard` | `GET` | Protected | `vendor`, `admin` | Vendor-scoped dashboard status |
 | `/api/v1/auth/admin/dashboard` | `GET` | Protected | `admin` | Platform admin operations |
+| `/api/v1/products` | `GET` | Public | None | Public discovery, filtering (category, price, search), pagination |
 | `/api/v1/products` | `POST` | Protected | `vendor`, `admin` | Create product with photo (Multipart) |
 | `/api/v1/products/vendor` | `GET` | Protected | `vendor`, `admin` | View authenticated vendor's listings |
 | `/api/v1/products/:id` | `GET` | Public | None | View product details |
@@ -155,15 +173,22 @@ npm run dev
 
 ## 🧪 Automated Testing & Verification
 
-### Backend Verification Suite (23/23 Passing)
-Run the comprehensive unit, RBAC, and multi-vendor isolation test suite:
+### 1. Backend Verification Suite (28/28 Passing)
+Run the comprehensive unit, RBAC, multi-vendor isolation, and public discovery test suite:
 ```powershell
 cd backend
 npm test
 ```
 
-### Frontend Production Build
-Verify React bundle compilation and code-splitting:
+### 2. Frontend Cart & Multi-Vendor Invariant Suite (100% Passing)
+Verify global cart state management, stock limits, and multi-vendor bucket isolation:
+```powershell
+cd frontend
+npm test
+```
+
+### 3. Frontend Production Build & Code-Splitting
+Verify React bundle compilation, tree-shaking, and lazy-loaded route chunking (Lighthouse 85+ score compliant):
 ```powershell
 cd frontend
 npm run build

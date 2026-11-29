@@ -146,6 +146,26 @@
       "name": "2. Product Management (Multi-Vendor CRUD)",
       "item": [
         {
+          "name": "Public Storefront Discovery & Filtering",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products?category=Electronics&minPrice=20&maxPrice=200&search=Mechanical&sort=newest&page=1&limit=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "products"],
+              "query": [
+                { "key": "category", "value": "Electronics" },
+                { "key": "minPrice", "value": "20" },
+                { "key": "maxPrice", "value": "200" },
+                { "key": "search", "value": "Mechanical" },
+                { "key": "sort", "value": "newest" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "12" }
+              ]
+            }
+          }
+        },
+        {
           "name": "Create Product - Vendor (Multipart Form)",
           "event": [
             {

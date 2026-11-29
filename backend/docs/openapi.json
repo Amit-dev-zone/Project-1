@@ -315,6 +315,40 @@
       }
     },
     "/api/v1/products": {
+      "get": {
+        "summary": "Public Marketplace Product Discovery & Filtering",
+        "description": "Public catalog search and multi-dimensional filtering across active listings with pagination.",
+        "parameters": [
+          { "name": "category", "in": "query", "schema": { "type": "string" }, "description": "Filter by product category" },
+          { "name": "minPrice", "in": "query", "schema": { "type": "number" }, "description": "Minimum price filter" },
+          { "name": "maxPrice", "in": "query", "schema": { "type": "number" }, "description": "Maximum price filter" },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Search keyword in title, description, or category" },
+          { "name": "vendorId", "in": "query", "schema": { "type": "string" }, "description": "Filter by vendor ID" },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["newest", "price_asc", "price_desc", "stock_desc"] }, "description": "Sort order" },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 }, "description": "Page number" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 12 }, "description": "Items per page" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Filtered products retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "count": { "type": "integer", "example": 12 },
+                    "total": { "type": "integer", "example": 48 },
+                    "page": { "type": "integer", "example": 1 },
+                    "totalPages": { "type": "integer", "example": 4 },
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/Product" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "summary": "Create Vendor Product Listing",
         "description": "Upload a new product listing with multipart image file upload. Automatically linked to the authenticated vendor's ID.",
