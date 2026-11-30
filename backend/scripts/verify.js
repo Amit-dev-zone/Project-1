@@ -1,11 +1,13 @@
 const { User, ROLES } = require('../src/domain/entities/User');
 const { Product, PRODUCT_STATUS } = require('../src/domain/entities/Product');
+const { Order, ORDER_STATUS, PAYMENT_STATUS } = require('../src/domain/entities/Order');
 const PasswordHasher = require('../src/infrastructure/security/PasswordHasher');
 const TokenService = require('../src/infrastructure/security/TokenService');
 const UserService = require('../src/application/services/UserService');
 const ProductService = require('../src/application/services/ProductService');
 const UserModel = require('../src/infrastructure/models/UserModel');
 const ProductModel = require('../src/infrastructure/models/ProductModel');
+const OrderModel = require('../src/infrastructure/models/OrderModel');
 const { auth, createAuthMiddleware } = require('../src/interfaces/middleware/auth');
 const { authorize } = require('../src/interfaces/middleware/rbac');
 const { validate, registerSchema, loginSchema, createProductSchema } = require('../src/interfaces/middleware/validate');
@@ -242,6 +244,56 @@ async function runVerification() {
   );
   assert(openapi.openapi.startsWith('3.') && Object.keys(openapi.paths).length >= 5, 'OpenAPI 3.0 specification contains documented routes');
   assert(Boolean(postman.info.name) && totalPostmanRequests >= 8, 'Postman Collection v2.1 contains test request suite');
+
+  // 8. Order Domain Entity & State Machine (Week 4 Day 1)
+  console.log('\n[8] Order Domain Entity & State Machine (Week 4 Day 1):');
+  assert(typeof OrderModel.schema === 'object' && OrderModel.schema.paths.vendorSubOrders !== undefined, 'OrderModel Mongoose schema loaded with vendorSubOrders');
+
+  const multiVendorOrder = new Order({
+    customerInfo: {
+      fullName: 'Alice Shopper',
+      email: 'alice@example.com',
+      phone: '+1-555-0199',
+      address: '742 Evergreen Terrace',
+      city: 'Springfield',
+      postalCode: '62704',
+    },
+    vendorSubOrders: [
+      {
+        vendorId: 'vendor-1',
+        vendorName: 'Apex Footwear',
+        items: [{ productId: 'p1', title: 'Running Shoes', price: 100.0, quantity: 2 }],
+      },
+      {
+        vendorId: 'vendor-2',
+        vendorName: 'AudioTech Hub',
+        items: [{ productId: 'p2', title: 'Wireless Earbuds', price: 50.0, quantity: 1 }],
+      },
+    ],
+    paymentInfo: { method: 'card', status: PAYMENT_STATUS.COMPLETED, transactionId: 'TXN_TEST_01' },
+  });
+
+  assert(multiVendorOrder.totalAmount === 250.0, 'Order entity accurately computes totalAmount across multiple vendor sub-orders');
+  assert(multiVendorOrder.vendorSubOrders.length === 2, 'Order partitions line items into isolated vendor sub-orders');
+
+  // Valid transition: PENDING -> PROCESSING -> SHIPPED
+  multiVendorOrder.transitionSubOrderStatus('vendor-1', ORDER_STATUS.PROCESSING);
+  const v1Sub = multiVendorOrder.transitionSubOrderStatus('vendor-1', ORDER_STATUS.SHIPPED);
+  assert(v1Sub.status === ORDER_STATUS.SHIPPED && Boolean(v1Sub.trackingNumber), 'Order state machine transitions vendor-1 sub-order to SHIPPED with tracking number');
+
+  // Master status syncs when all sub-orders ship
+  multiVendorOrder.transitionSubOrderStatus('vendor-2', ORDER_STATUS.PROCESSING);
+  multiVendorOrder.transitionSubOrderStatus('vendor-2', ORDER_STATUS.SHIPPED);
+  assert(multiVendorOrder.status === ORDER_STATUS.SHIPPED, 'Master order status automatically syncs to SHIPPED when all vendor packages ship');
+
+  // Invalid transition: SHIPPED -> PENDING must throw
+  let invalidTransitionBlocked = false;
+  try {
+    multiVendorOrder.transitionSubOrderStatus('vendor-1', ORDER_STATUS.PENDING);
+  } catch (err) {
+    invalidTransitionBlocked = err.message.includes('Invalid order state transition');
+  }
+  assert(invalidTransitionBlocked, 'Order state machine rejects invalid backward transition (SHIPPED -> PENDING)');
 
   console.log('\n' + '='.repeat(65));
   console.log(`SUMMARY: ${passed}/${total} checks passed successfully.`);
