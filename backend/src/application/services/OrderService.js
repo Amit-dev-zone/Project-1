@@ -7,26 +7,13 @@ class OrderService {
     this.productRepository = productRepository;
   }
 
-  /**
-   * Creates a multi-vendor order:
-   * 1. Validates every item against live inventory & active status
-   * 2. Computes prices & subtotals strictly server-side
-   * 3. Partitions items into isolated vendorSubOrders
-   * 4. Decrements product stock & persists the Master Order
-   */
-  async createOrder({
-    customerId = null,
-    customerInfo,
-    items = [],
-    paymentInfo = { method: 'card', status: PAYMENT_STATUS.PENDING },
-  }) {
+  async _resolveAndValidateItems(items = []) {
     if (!Array.isArray(items) || items.length === 0) {
       const error = new Error('Order must contain at least one item');
       error.statusCode = 400;
       throw error;
     }
 
-    // Load & validate all products first before mutating any stock
     const resolvedItems = [];
     for (const reqItem of items) {
       const productId = reqItem.productId || reqItem.id;
@@ -61,6 +48,32 @@ class OrderService {
 
       resolvedItems.push({ product, quantity });
     }
+
+    return resolvedItems;
+  }
+
+  async validateAndPriceItems(items = []) {
+    const resolvedItems = await this._resolveAndValidateItems(items);
+    const totalAmount = Number(
+      resolvedItems.reduce((sum, { product, quantity }) => sum + product.price * quantity, 0).toFixed(2)
+    );
+    return { resolvedItems, totalAmount };
+  }
+
+  /**
+   * Creates a multi-vendor order:
+   * 1. Validates every item against live inventory & active status
+   * 2. Computes prices & subtotals strictly server-side
+   * 3. Partitions items into isolated vendorSubOrders
+   * 4. Decrements product stock & persists the Master Order
+   */
+  async createOrder({
+    customerId = null,
+    customerInfo,
+    items = [],
+    paymentInfo = { method: 'card', status: PAYMENT_STATUS.PENDING },
+  }) {
+    const resolvedItems = await this._resolveAndValidateItems(items);
 
     // Partition items by vendorId (Data Integrity & Zero Cross-Contamination Invariant)
     const vendorMap = new Map();

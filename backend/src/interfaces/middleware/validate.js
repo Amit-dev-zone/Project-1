@@ -34,6 +34,35 @@ const updateProductSchema = z.object({
   imageUrl: z.string().optional(),
 });
 
+const checkoutSchema = z.object({
+  customerInfo: z.object({
+    fullName: z.string().trim().min(2, 'Full name is required'),
+    email: z.string().trim().email('Valid email address is required'),
+    phone: z.string().trim().min(5, 'Phone number is required'),
+    address: z.string().trim().min(3, 'Delivery address is required'),
+    city: z.string().trim().min(2, 'City is required'),
+    state: z.string().trim().optional().default(''),
+    postalCode: z.string().trim().min(3, 'Postal code is required'),
+  }),
+  items: z
+    .array(
+      z.object({
+        productId: z.string().trim().min(1, 'Product ID is required'),
+        quantity: z.coerce.number().int().min(1, 'Quantity must be at least 1'),
+      })
+    )
+    .min(1, 'Order must contain at least one item'),
+  paymentMethod: z.enum(['card', 'upi', 'cod']).optional().default('card'),
+  paymentDetails: z
+    .object({
+      cardNumber: z.string().optional(),
+      cardExpiry: z.string().optional(),
+      cardCvv: z.string().optional(),
+    })
+    .optional()
+    .default({}),
+});
+
 const validate = (schema) => (req, res, next) => {
   try {
     const parsed = schema.parse(req.body);
@@ -57,4 +86,5 @@ module.exports = {
   loginSchema,
   createProductSchema,
   updateProductSchema,
+  checkoutSchema,
 };

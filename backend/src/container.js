@@ -8,6 +8,7 @@ const OrderRepository = require('./infrastructure/repositories/OrderRepository')
 
 const PasswordHasher = require('./infrastructure/security/PasswordHasher');
 const TokenService = require('./infrastructure/security/TokenService');
+const PaymentService = require('./infrastructure/services/PaymentService');
 
 const UserService = require('./application/services/UserService');
 const ProductService = require('./application/services/ProductService');
@@ -15,10 +16,12 @@ const OrderService = require('./application/services/OrderService');
 
 const AuthController = require('./interfaces/controllers/authController');
 const ProductController = require('./interfaces/controllers/productController');
+const OrderController = require('./interfaces/controllers/orderController');
 
 // 1. Instantiate Infrastructure & Security
 const passwordHasher = new PasswordHasher();
 const tokenService = new TokenService();
+const paymentService = new PaymentService();
 
 const userRepository = new UserRepository(UserModel);
 const productRepository = new ProductRepository(ProductModel);
@@ -49,15 +52,22 @@ const productController = new ProductController({
   productService,
 });
 
+const orderController = new OrderController({
+  orderService,
+  paymentService,
+});
+
 module.exports = {
   userRepository,
   productRepository,
   orderRepository,
   passwordHasher,
   tokenService,
+  paymentService,
   userService,
   productService,
   orderService,
   authController,
   productController,
+  orderController,
 };

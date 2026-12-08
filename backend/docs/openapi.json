@@ -465,6 +465,46 @@
           "404": { "description": "Product not found or unauthorized" }
         }
       }
+    },
+    "/api/v1/orders/checkout": {
+      "post": {
+        "summary": "Multi-Vendor Checkout & Payment Settlement",
+        "description": "Validates stock, processes mock payment (Card, UPI, COD), splits items by vendor, and persists the Master Order.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["customerInfo", "items"],
+                "properties": {
+                  "customerInfo": { "type": "object" },
+                  "items": { "type": "array" },
+                  "paymentMethod": { "type": "string", "enum": ["card", "upi", "cod"] },
+                  "paymentDetails": { "type": "object" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Order placed and split across vendors successfully" },
+          "400": { "description": "Validation or insufficient stock error" },
+          "402": { "description": "Payment declined" }
+        }
+      }
+    },
+    "/api/v1/orders/{orderNumber}": {
+      "get": {
+        "summary": "Track Order by Order Number",
+        "parameters": [
+          { "name": "orderNumber", "in": "path", "required": true, "schema": { "type": "string", "example": "AXL-123456" } }
+        ],
+        "responses": {
+          "200": { "description": "Order details retrieved" },
+          "404": { "description": "Order not found" }
+        }
+      }
     }
   }
 }

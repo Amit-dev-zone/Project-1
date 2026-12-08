@@ -6,12 +6,14 @@ const TokenService = require('../src/infrastructure/security/TokenService');
 const UserService = require('../src/application/services/UserService');
 const ProductService = require('../src/application/services/ProductService');
 const OrderService = require('../src/application/services/OrderService');
+const PaymentService = require('../src/infrastructure/services/PaymentService');
+const OrderController = require('../src/interfaces/controllers/orderController');
 const UserModel = require('../src/infrastructure/models/UserModel');
 const ProductModel = require('../src/infrastructure/models/ProductModel');
 const OrderModel = require('../src/infrastructure/models/OrderModel');
 const { auth, createAuthMiddleware } = require('../src/interfaces/middleware/auth');
 const { authorize } = require('../src/interfaces/middleware/rbac');
-const { validate, registerSchema, loginSchema, createProductSchema } = require('../src/interfaces/middleware/validate');
+const { validate, registerSchema, loginSchema, createProductSchema, checkoutSchema } = require('../src/interfaces/middleware/validate');
 const app = require('../src/app');
 
 async function runVerification() {
@@ -389,6 +391,86 @@ async function runVerification() {
   assert(
     updatedV2.subOrder.status === ORDER_STATUS.SHIPPED && updatedV2.subOrder.trackingNumber === 'TRK-V2-99881',
     'OrderService updates vendor-2 sub-order fulfillment status and tracking number'
+  );
+
+  // 10. Mock Payment Gateway & Checkout API (Week 4 Day 3)
+  console.log('\n[10] Mock Payment Gateway & Checkout API (Week 4 Day 3):');
+  const paymentService = new PaymentService();
+
+  const cardPayment = await paymentService.processPayment({
+    amount: 150,
+    method: 'card',
+    paymentDetails: { cardNumber: '4532 1111 2222 8892' },
+  });
+  assert(
+    cardPayment.status === PAYMENT_STATUS.COMPLETED && cardPayment.transactionId.startsWith('TXN_CARD_'),
+    'PaymentService authorizes valid card and generates TXN_CARD_ reference'
+  );
+
+  let cardDeclined = false;
+  try {
+    await paymentService.processPayment({
+      amount: 150,
+      method: 'card',
+      paymentDetails: { cardNumber: '4532 1111 2222 0000' },
+    });
+  } catch (err) {
+    cardDeclined = err.statusCode === 402;
+  }
+  assert(cardDeclined, 'PaymentService rejects declined test card ending in 0000 with 402');
+
+  const codPayment = await paymentService.processPayment({ amount: 89, method: 'cod' });
+  assert(
+    codPayment.status === PAYMENT_STATUS.PENDING && codPayment.transactionId.startsWith('COD_'),
+    'PaymentService handles Cash on Delivery with pending payment status'
+  );
+
+  // Zod checkoutSchema validation
+  const mockCheckoutReq = {
+    body: {
+      customerInfo: {
+        fullName: 'Claire Customer',
+        email: 'claire@example.com',
+        phone: '+1-555-8888',
+        address: '42 Market Lane',
+        city: 'Austin',
+        postalCode: '78701',
+      },
+      items: [{ productId: shoesProduct.id, quantity: 1 }],
+      paymentMethod: 'upi',
+    },
+  };
+  let checkoutValidated = false;
+  validate(checkoutSchema)(mockCheckoutReq, {}, () => {
+    checkoutValidated = true;
+  });
+  assert(checkoutValidated, 'Zod checkoutSchema validates checkout payload');
+
+  // OrderController.checkout orchestration
+  const orderController = new OrderController({ orderService, paymentService });
+  let controllerStatus = 0;
+  let controllerJson = null;
+  await orderController.checkout(
+    mockCheckoutReq,
+    {
+      status(code) {
+        controllerStatus = code;
+        return {
+          json(payload) {
+            controllerJson = payload;
+          },
+        };
+      },
+    },
+    (err) => {
+      throw err;
+    }
+  );
+  assert(
+    controllerStatus === 201 &&
+      controllerJson?.success === true &&
+      controllerJson?.data?.paymentInfo?.transactionId?.startsWith('TXN_UPI_'),
+    'OrderController.checkout orchestrates validation, payment, and multi-vendor order creation (201)'
   );
 
   console.log('\n' + '='.repeat(65));
