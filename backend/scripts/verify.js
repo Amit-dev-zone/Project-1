@@ -5,6 +5,7 @@ const PasswordHasher = require('../src/infrastructure/security/PasswordHasher');
 const TokenService = require('../src/infrastructure/security/TokenService');
 const UserService = require('../src/application/services/UserService');
 const ProductService = require('../src/application/services/ProductService');
+const OrderService = require('../src/application/services/OrderService');
 const UserModel = require('../src/infrastructure/models/UserModel');
 const ProductModel = require('../src/infrastructure/models/ProductModel');
 const OrderModel = require('../src/infrastructure/models/OrderModel');
@@ -294,6 +295,101 @@ async function runVerification() {
     invalidTransitionBlocked = err.message.includes('Invalid order state transition');
   }
   assert(invalidTransitionBlocked, 'Order state machine rejects invalid backward transition (SHIPPED -> PENDING)');
+
+  // 9. OrderService Split Settlement, Stock Decrement & Vendor Isolation (Week 4 Day 2)
+  console.log('\n[9] OrderService Split Settlement & Vendor Isolation (Week 4 Day 2):');
+  const mockOrderDb = [];
+  const mockOrderRepo = {
+    async create(orderData) {
+      const entity = new Order({ id: `ord-${mockOrderDb.length + 1}`, ...orderData });
+      mockOrderDb.push(entity);
+      return entity;
+    },
+    async findById(id) {
+      return mockOrderDb.find((o) => o.id === id) || null;
+    },
+    async findByVendor(vendorId) {
+      return mockOrderDb.filter((o) => o.vendorSubOrders.some((s) => s.vendorId === vendorId));
+    },
+    async save(orderEntity) {
+      const idx = mockOrderDb.findIndex((o) => o.id === orderEntity.id);
+      if (idx !== -1) mockOrderDb[idx] = orderEntity;
+      return orderEntity;
+    },
+  };
+
+  const orderService = new OrderService({
+    orderRepository: mockOrderRepo,
+    productRepository: mockProductRepo,
+  });
+
+  // Fetch seeded products from mockDb (vendor-1: Running Shoes Pro @120 stock 10; vendor-2: Mechanical Keyboard RGB @89 stock 5)
+  const shoesProduct = mockDb.find((p) => p.title === 'Running Shoes Pro');
+  const keyboardProduct = mockDb.find((p) => p.title === 'Mechanical Keyboard RGB');
+
+  const placedOrder = await orderService.createOrder({
+    customerId: 'cust-101',
+    customerInfo: {
+      fullName: 'Bob Buyer',
+      email: 'bob@example.com',
+      phone: '+1-555-0123',
+      address: '100 Market St',
+      city: 'San Francisco',
+      postalCode: '94105',
+    },
+    items: [
+      { productId: shoesProduct.id, quantity: 2 },
+      { productId: keyboardProduct.id, quantity: 1 },
+    ],
+    paymentInfo: {
+      method: 'card',
+      status: PAYMENT_STATUS.COMPLETED,
+      transactionId: 'TXN_DAY2_001',
+    },
+  });
+
+  assert(placedOrder.vendorSubOrders.length === 2, 'OrderService splits multi-vendor cart into 2 discrete vendorSubOrders');
+  assert(placedOrder.totalAmount === 329, 'OrderService computes totalAmount strictly server-side ($240 + $89 = $329)');
+  assert(shoesProduct.stock === 8 && keyboardProduct.stock === 4, 'OrderService atomically decrements product inventory stock');
+
+  // Insufficient stock check (keyboardProduct has 4 left)
+  let stockGuardTriggered = false;
+  try {
+    await orderService.createOrder({
+      customerInfo: {
+        fullName: 'Bob Buyer',
+        email: 'bob@example.com',
+        phone: '+1-555-0123',
+        address: '100 Market St',
+        city: 'San Francisco',
+        postalCode: '94105',
+      },
+      items: [{ productId: keyboardProduct.id, quantity: 99 }],
+    });
+  } catch (err) {
+    stockGuardTriggered = err.statusCode === 400 && err.message.includes('Insufficient stock');
+  }
+  assert(stockGuardTriggered, 'OrderService rejects checkout when requested quantity exceeds available stock');
+
+  // Vendor isolation check on getVendorOrders
+  const v1Orders = await orderService.getVendorOrders('vendor-1');
+  assert(
+    v1Orders.length === 1 &&
+      v1Orders[0].subOrder.vendorId === 'vendor-1' &&
+      v1Orders[0].subOrder.items.length === 1 &&
+      v1Orders[0].vendorSubOrders === undefined,
+    'OrderService.getVendorOrders isolates vendor-1 sub-order without exposing vendor-2 items'
+  );
+
+  // Vendor-2 updates its own fulfillment status to SHIPPED
+  const updatedV2 = await orderService.updateVendorFulfillment(placedOrder.id, 'vendor-2', {
+    status: ORDER_STATUS.SHIPPED,
+    trackingNumber: 'TRK-V2-99881',
+  });
+  assert(
+    updatedV2.subOrder.status === ORDER_STATUS.SHIPPED && updatedV2.subOrder.trackingNumber === 'TRK-V2-99881',
+    'OrderService updates vendor-2 sub-order fulfillment status and tracking number'
+  );
 
   console.log('\n' + '='.repeat(65));
   console.log(`SUMMARY: ${passed}/${total} checks passed successfully.`);
