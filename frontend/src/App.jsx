@@ -10,11 +10,13 @@ import { Loader2 } from 'lucide-react';
 const Storefront = lazy(() => import('./pages/Storefront'));
 const CartPage = lazy(() => import('./pages/CartPage'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
+const OrderTrackingPage = lazy(() => import('./pages/OrderTrackingPage'));
 const VendorLogin = lazy(() => import('./pages/VendorLogin'));
 const VendorRegister = lazy(() => import('./pages/VendorRegister'));
 const DashboardHome = lazy(() => import('./pages/DashboardHome'));
 const ProductList = lazy(() => import('./pages/ProductList'));
 const ProductForm = lazy(() => import('./pages/ProductForm'));
+const VendorOrders = lazy(() => import('./pages/VendorOrders'));
 
 function LoadingFallback() {
   return (
@@ -35,6 +37,8 @@ export function AppRoutes() {
         <Route path="/" element={<Storefront />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
+        <Route path="/orders" element={<OrderTrackingPage />} />
+        <Route path="/orders/:orderNumber" element={<OrderTrackingPage />} />
 
         {/* Vendor Authentication */}
         <Route path="/login" element={<VendorLogin />} />
@@ -53,6 +57,7 @@ export function AppRoutes() {
           <Route path="products" element={<ProductList />} />
           <Route path="products/new" element={<ProductForm />} />
           <Route path="products/edit/:id" element={<ProductForm />} />
+          <Route path="orders" element={<VendorOrders />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

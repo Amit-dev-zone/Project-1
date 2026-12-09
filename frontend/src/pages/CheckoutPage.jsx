@@ -16,6 +16,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { orderService } from '../api/orderService';
 import Navbar from '../components/Navbar';
 
 export default function CheckoutPage() {
@@ -38,6 +39,7 @@ export default function CheckoutPage() {
   });
 
   const [formErrors, setFormErrors] = useState({});
+  const [submitError, setSubmitError] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [orderConfirmed, setOrderConfirmed] = useState(null);
 
@@ -96,42 +98,81 @@ export default function CheckoutPage() {
     return Object.keys(errors).length === 0;
   };
 
-  const handlePlaceOrder = (e) => {
+  const handlePlaceOrder = async (e) => {
     e.preventDefault();
     if (!validateForm()) return;
 
     setIsProcessing(true);
+    setSubmitError(null);
 
-    // Simulate multi-vendor order generation & split settlement
-    setTimeout(() => {
-      const orderId = `AXL-${Math.floor(100000 + Math.random() * 900000)}`;
-      const timestamp = new Date().toLocaleString();
+    try {
+      const payload = {
+        customerInfo: {
+          fullName: formData.fullName.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim(),
+          address: formData.address.trim(),
+          city: formData.city.trim(),
+          state: formData.state.trim(),
+          postalCode: formData.postalCode.trim(),
+        },
+        items: items.map((it) => ({
+          productId: it.id,
+          quantity: it.quantity,
+        })),
+        paymentMethod: formData.paymentMethod,
+        paymentDetails:
+          formData.paymentMethod === 'card'
+            ? {
+                cardNumber: formData.cardNumber,
+                cardExpiry: formData.cardExpiry,
+                cardCvv: formData.cardCvv,
+              }
+            : {},
+      };
 
-      // Create discrete sub-order records per vendor
-      const vendorPackages = cartByVendor.map((v, idx) => ({
-        packageIndex: idx + 1,
-        vendorId: v.vendorId,
-        vendorName: v.vendorName,
-        trackingNumber: `TRK-${v.vendorId.slice(-4).toUpperCase()}-${Math.floor(
-          10000 + Math.random() * 90000
-        )}`,
-        items: v.items,
-        subtotal: v.subtotal,
-      }));
+      const res = await orderService.checkout(payload);
+      const createdOrder = res.data;
+
+      // Save recent order number to localStorage for quick tracking
+      try {
+        const existing = JSON.parse(localStorage.getItem('axlero_recent_orders') || '[]');
+        const updatedRecent = [
+          createdOrder.orderNumber,
+          ...(Array.isArray(existing) ? existing.filter((n) => n !== createdOrder.orderNumber) : []),
+        ].slice(0, 5);
+        localStorage.setItem('axlero_recent_orders', JSON.stringify(updatedRecent));
+      } catch {
+        // Ignore storage errors
+      }
 
       const receipt = {
-        orderId,
-        timestamp,
+        orderId: createdOrder.orderNumber,
+        timestamp: new Date(createdOrder.createdAt).toLocaleString(),
         customer: { ...formData },
-        vendorPackages,
-        grandTotal: totalPrice,
+        transactionId: createdOrder.paymentInfo?.transactionId,
+        vendorPackages: (createdOrder.vendorSubOrders || []).map((v, idx) => ({
+          packageIndex: idx + 1,
+          vendorId: v.vendorId,
+          vendorName: v.vendorName,
+          trackingNumber: v.trackingNumber || `PENDING-DISPATCH`,
+          items: v.items,
+          subtotal: v.subtotal,
+        })),
+        grandTotal: createdOrder.totalAmount,
         totalItems,
       };
 
       setOrderConfirmed(receipt);
       clearCart(); // Clean invariant: clear cart on successful placement
+    } catch (err) {
+      const msg =
+        err.response?.data?.message ||
+        'Checkout failed. Please verify your details and try again.';
+      setSubmitError(msg);
+    } finally {
       setIsProcessing(false);
-    }, 1800);
+    }
   };
 
   // Render Order Confirmation Receipt
@@ -262,12 +303,20 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              <Link
-                to="/"
-                className="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs text-center shadow-lg shadow-indigo-600/30 transition-all mt-4"
-              >
-                Back to Marketplace Storefront
-              </Link>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+                <Link
+                  to={`/orders/${orderConfirmed.orderId}`}
+                  className="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs text-center transition-all"
+                >
+                  Track Live Status
+                </Link>
+                <Link
+                  to="/"
+                  className="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs text-center shadow-lg shadow-indigo-600/30 transition-all"
+                >
+                  Back to Storefront
+                </Link>
+              </div>
             </div>
           </div>
         </main>
@@ -607,6 +656,14 @@ export default function CheckoutPage() {
                   </span>
                 </div>
               </div>
+
+              {/* Submit Error Alert */}
+              {submitError && (
+                <div className="p-3.5 rounded-2xl bg-rose-950/60 border border-rose-800 text-xs text-rose-200 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span>{submitError}</span>
+                </div>
+              )}
 
               {/* Submit CTA */}
               <button

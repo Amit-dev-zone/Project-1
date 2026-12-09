@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Package,
   PlusCircle,
+  ClipboardList,
   LogOut,
   Menu,
   X,
@@ -28,6 +29,7 @@ export const VendorLayout = () => {
     { name: 'Dashboard Overview', path: '/dashboard', icon: LayoutDashboard, end: true },
     { name: 'Product Catalog', path: '/dashboard/products', icon: Package, end: false },
     { name: 'Add New Product', path: '/dashboard/products/new', icon: PlusCircle, end: false },
+    { name: 'Fulfillment Orders', path: '/dashboard/orders', icon: ClipboardList, end: false },
   ];
 
   return (

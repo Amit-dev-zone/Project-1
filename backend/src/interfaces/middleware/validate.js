@@ -1,6 +1,7 @@
 const { z } = require('zod');
 const { ROLES } = require('../../domain/entities/User');
 const { PRODUCT_STATUS } = require('../../domain/entities/Product');
+const { ORDER_STATUS } = require('../../domain/entities/Order');
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters long').max(100),
@@ -63,6 +64,16 @@ const checkoutSchema = z.object({
     .default({}),
 });
 
+const updateFulfillmentSchema = z.object({
+  status: z.enum([
+    ORDER_STATUS.PROCESSING,
+    ORDER_STATUS.SHIPPED,
+    ORDER_STATUS.DELIVERED,
+    ORDER_STATUS.CANCELLED,
+  ]),
+  trackingNumber: z.string().trim().max(100).optional().nullable(),
+});
+
 const validate = (schema) => (req, res, next) => {
   try {
     const parsed = schema.parse(req.body);
@@ -87,4 +98,5 @@ module.exports = {
   createProductSchema,
   updateProductSchema,
   checkoutSchema,
+  updateFulfillmentSchema,
 };

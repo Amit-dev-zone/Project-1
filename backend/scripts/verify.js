@@ -13,7 +13,7 @@ const ProductModel = require('../src/infrastructure/models/ProductModel');
 const OrderModel = require('../src/infrastructure/models/OrderModel');
 const { auth, createAuthMiddleware } = require('../src/interfaces/middleware/auth');
 const { authorize } = require('../src/interfaces/middleware/rbac');
-const { validate, registerSchema, loginSchema, createProductSchema, checkoutSchema } = require('../src/interfaces/middleware/validate');
+const { validate, registerSchema, loginSchema, createProductSchema, checkoutSchema, updateFulfillmentSchema } = require('../src/interfaces/middleware/validate');
 const app = require('../src/app');
 
 async function runVerification() {
@@ -471,6 +471,68 @@ async function runVerification() {
       controllerJson?.success === true &&
       controllerJson?.data?.paymentInfo?.transactionId?.startsWith('TXN_UPI_'),
     'OrderController.checkout orchestrates validation, payment, and multi-vendor order creation (201)'
+  );
+
+  // 11. Vendor Order Management Controller & RBAC Validation (Week 4 Day 4)
+  console.log('\n[11] Vendor Order Management Controller (Week 4 Day 4):');
+  let fulfillmentValid = false;
+  validate(updateFulfillmentSchema)(
+    { body: { status: ORDER_STATUS.SHIPPED, trackingNumber: 'TRK-DAY4-100' } },
+    {},
+    () => {
+      fulfillmentValid = true;
+    }
+  );
+  assert(fulfillmentValid, 'Zod updateFulfillmentSchema validates vendor fulfillment payload');
+
+  let vendorListJson = null;
+  await orderController.getVendorOrders(
+    { user: { id: 'vendor-1' } },
+    {
+      status() {
+        return {
+          json(p) {
+            vendorListJson = p;
+          },
+        };
+      },
+    },
+    (err) => {
+      throw err;
+    }
+  );
+  assert(
+    vendorListJson?.success === true &&
+      vendorListJson?.count >= 1 &&
+      vendorListJson?.data.every((o) => o.subOrder.vendorId === 'vendor-1'),
+    'OrderController.getVendorOrders returns isolated sub-orders for authenticated vendor'
+  );
+
+  let vendorPatchJson = null;
+  await orderController.updateVendorFulfillment(
+    {
+      user: { id: 'vendor-1' },
+      params: { id: controllerJson.data.id },
+      body: { status: ORDER_STATUS.SHIPPED, trackingNumber: 'TRK-DAY4-100' },
+    },
+    {
+      status() {
+        return {
+          json(p) {
+            vendorPatchJson = p;
+          },
+        };
+      },
+    },
+    (err) => {
+      throw err;
+    }
+  );
+  assert(
+    vendorPatchJson?.success === true &&
+      vendorPatchJson?.data?.subOrder?.status === ORDER_STATUS.SHIPPED &&
+      vendorPatchJson?.data?.subOrder?.trackingNumber === 'TRK-DAY4-100',
+    'OrderController.updateVendorFulfillment transitions sub-order to SHIPPED with tracking number'
   );
 
   console.log('\n' + '='.repeat(65));

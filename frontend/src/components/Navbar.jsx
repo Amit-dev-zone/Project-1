@@ -10,6 +10,7 @@ export default function Navbar() {
   const location = useLocation();
 
   const isStorefront = location.pathname === '/' || location.pathname === '/store';
+  const isOrders = location.pathname.startsWith('/orders');
   const isCart = location.pathname === '/cart';
 
   return (
@@ -41,6 +42,16 @@ export default function Navbar() {
             }`}
           >
             Storefront
+          </Link>
+          <Link
+            to="/orders"
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+              isOrders
+                ? 'bg-slate-800 text-white'
+                : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+            }`}
+          >
+            Track Order
           </Link>
           <Link
             to="/dashboard"

@@ -494,6 +494,47 @@
         }
       }
     },
+    "/api/v1/orders/vendor": {
+      "get": {
+        "summary": "List Authenticated Vendor's Isolated Sub-Orders (RBAC Protected)",
+        "description": "Retrieves only orders and line items belonging exclusively to the authenticated vendor.",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Vendor sub-orders retrieved successfully" },
+          "403": { "description": "Forbidden: Vendor or Admin role required" }
+        }
+      }
+    },
+    "/api/v1/orders/{id}/vendor-status": {
+      "patch": {
+        "summary": "Update Vendor Sub-Order Fulfillment Status (RBAC Protected)",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["status"],
+                "properties": {
+                  "status": { "type": "string", "enum": ["processing", "shipped", "delivered", "cancelled"] },
+                  "trackingNumber": { "type": "string", "example": "TRK-VND-99123" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Sub-order fulfillment status updated" },
+          "400": { "description": "Invalid state transition" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Order or vendor sub-order not found" }
+        }
+      }
+    },
     "/api/v1/orders/{orderNumber}": {
       "get": {
         "summary": "Track Order by Order Number",

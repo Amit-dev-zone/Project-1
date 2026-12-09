@@ -5,6 +5,8 @@ class OrderController {
 
     this.checkout = this.checkout.bind(this);
     this.getOrderByNumber = this.getOrderByNumber.bind(this);
+    this.getVendorOrders = this.getVendorOrders.bind(this);
+    this.updateVendorFulfillment = this.updateVendorFulfillment.bind(this);
   }
 
   async checkout(req, res, next) {
@@ -48,6 +50,42 @@ class OrderController {
       res.status(200).json({
         success: true,
         data: order,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async getVendorOrders(req, res, next) {
+    try {
+      const vendorId = req.user.id;
+      const orders = await this.orderService.getVendorOrders(vendorId);
+
+      res.status(200).json({
+        success: true,
+        count: orders.length,
+        data: orders,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async updateVendorFulfillment(req, res, next) {
+    try {
+      const vendorId = req.user.id;
+      const { id } = req.params;
+      const { status, trackingNumber } = req.body;
+
+      const updated = await this.orderService.updateVendorFulfillment(id, vendorId, {
+        status,
+        trackingNumber,
+      });
+
+      res.status(200).json({
+        success: true,
+        message: `Sub-order status updated to "${status}"`,
+        data: updated,
       });
     } catch (error) {
       next(error);
