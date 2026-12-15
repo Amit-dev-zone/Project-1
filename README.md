@@ -1,7 +1,7 @@
 # Project 1: Retail & Ecommerce – Multi-Vendor Marketplace Platform
 > **Axlero Startup Launch Kit** | MERN Multi-Vendor Infrastructure
 
-[![Backend Verification](https://img.shields.io/badge/Backend%20Verification-28%2F28%20Passing-brightgreen)](#automated-testing)
+[![Backend Verification](https://img.shields.io/badge/Backend%20Verification-48%2F48%20Passing-brightgreen)](#automated-testing)
 [![Cart State Engine](https://img.shields.io/badge/Cart%20Invariants-100%25%20Passing-brightgreen)](#cart-state-management--data-integrity)
 [![Frontend Build](https://img.shields.io/badge/Frontend-Vite%20%2B%20React%2018-blue)](#frontend-architecture)
 [![Performance](https://img.shields.io/badge/Lighthouse-85%2B%20Ready%20(Code--Splitting)-success)](#performance--optimization)
@@ -52,6 +52,14 @@ This platform serves as a launch kit for scalable multi-vendor marketplaces, all
 - [x] **Dedicated Multi-Vendor Cart Page (`CartPage.jsx`)**: Line items partitioned by vendor, per-vendor dispatch notes, line item subtotal calculations, and order summary sidebar.
 - [x] **Multi-Vendor Split Checkout Workflow (`CheckoutPage.jsx`)**: Shipping address validation, mock payment channels (Card, UPI, COD), automated order reference (`AXL-XXXXXX`), per-vendor tracking codes (`TRK-XXXX`), and cart clearing.
 - [x] **Lighthouse 85+ Performance Compliance**: Route-level code-splitting with `React.lazy()` ensuring all new views are isolated to sub-10 kB gzip chunks.
+
+### Week 4: Checkout Orchestration & Final Polish (Nov 30 – Dec 15)
+- [x] **Order Domain Entity & State Machine (`Order.js`, `OrderModel.js`)**: Pure domain entity enforcing valid state transitions (`pending` → `authorized` → `processing` → `shipped` → `delivered`) with automatic master order synchronization.
+- [x] **Split Settlement & Inventory Decrement (`OrderRepository.js`, `OrderService.js`)**: Server-side price calculation, atomic inventory stock validation/decrements, and isolated `vendorSubOrders` persistence.
+- [x] **Mock Payment Gateway (`PaymentService.js`)**: Supports Card (`TXN_CARD_*`), UPI (`TXN_UPI_*`), and COD (`COD_*`), with deterministic card decline simulation (`402`).
+- [x] **Vendor Order Fulfillment Portal (`VendorOrders.jsx`)**: RBAC-protected `/dashboard/orders` view showing isolated vendor sub-orders, revenue KPIs, and dispatch/tracking updates.
+- [x] **Live Checkout & Order Tracking (`CheckoutPage.jsx`, `OrderTrackingPage.jsx`)**: End-to-end backend checkout integration and `/orders/:orderNumber` live package tracker.
+- [x] **UI/UX Polish & Deployment Packaging**: Global `ErrorBoundary`, responsive mobile navigation drawer, `Dockerfile`s, Nginx SPA proxy config, and `docker-compose.yml`.
 
 ---
 
@@ -141,6 +149,10 @@ Project-1/
 | `/api/v1/products/:id` | `GET` | Public | None | View product details |
 | `/api/v1/products/:id` | `PUT` | Protected | `vendor`, `admin` | Update own product (Isolated) |
 | `/api/v1/products/:id` | `DELETE` | Protected | `vendor`, `admin` | Delete own product (Isolated) |
+| `/api/v1/orders/checkout` | `POST` | Public | None | Validate stock, process payment, split order by vendor |
+| `/api/v1/orders/:orderNumber` | `GET` | Public | None | Track master order & vendor package statuses |
+| `/api/v1/orders/vendor` | `GET` | Protected | `vendor`, `admin` | View isolated sub-orders for authenticated vendor |
+| `/api/v1/orders/:id/vendor-status` | `PATCH` | Protected | `vendor`, `admin` | Update vendor sub-order status & tracking number |
 
 ---
 
@@ -169,12 +181,19 @@ npm run dev
 ```
 *Frontend runs on `http://localhost:3000` with proxy configured to backend.*
 
+### 3. Docker Compose Production Deployment
+Launch MongoDB, Backend API, and Frontend Nginx container with one command:
+```powershell
+docker compose up --build -d
+```
+*Frontend is served on `http://localhost:3000` with `/api` and `/uploads` proxied to Backend (`:5000`).*
+
 ---
 
 ## 🧪 Automated Testing & Verification
 
-### 1. Backend Verification Suite (28/28 Passing)
-Run the comprehensive unit, RBAC, multi-vendor isolation, and public discovery test suite:
+### 1. Backend Verification Suite (48/48 Passing)
+Run the comprehensive unit, RBAC, multi-vendor isolation, public discovery, payment gateway, and order state machine test suite:
 ```powershell
 cd backend
 npm test

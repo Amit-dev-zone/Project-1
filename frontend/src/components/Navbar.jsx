@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ShoppingBag, Store, User, ArrowRight } from 'lucide-react';
+import { ShoppingBag, Store, User, ArrowRight, Menu, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -8,6 +8,7 @@ export default function Navbar() {
   const { totalItems, totalPrice } = useCart();
   const { user, isAuthenticated } = useAuth();
   const location = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isStorefront = location.pathname === '/' || location.pathname === '/store';
   const isOrders = location.pathname.startsWith('/orders');
@@ -108,8 +109,48 @@ export default function Navbar() {
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           )}
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="md:hidden p-2 rounded-xl bg-slate-800/90 border border-slate-700/60 text-slate-300 hover:text-white"
+            aria-label="Toggle navigation menu"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
         </div>
       </div>
+
+      {/* Mobile Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="md:hidden border-t border-slate-800 bg-slate-900/95 px-4 py-3 space-y-1.5">
+          <Link
+            to="/"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`block px-3 py-2 rounded-xl text-sm font-medium ${
+              isStorefront ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Storefront
+          </Link>
+          <Link
+            to="/orders"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`block px-3 py-2 rounded-xl text-sm font-medium ${
+              isOrders ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Track Order
+          </Link>
+          <Link
+            to="/dashboard"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block px-3 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-white"
+          >
+            Vendor Portal
+          </Link>
+        </div>
+      )}
     </header>
   );
 }

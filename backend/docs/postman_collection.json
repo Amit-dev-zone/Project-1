@@ -239,6 +239,53 @@
           }
         }
       ]
+    },
+    {
+      "name": "3. Orders & Checkout Orchestration",
+      "item": [
+        {
+          "name": "Multi-Vendor Checkout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerInfo\": {\n    \"fullName\": \"Jane Doe\",\n    \"email\": \"jane@example.com\",\n    \"phone\": \"+1-555-0100\",\n    \"address\": \"123 Market St\",\n    \"city\": \"San Francisco\",\n    \"postalCode\": \"94103\"\n  },\n  \"items\": [\n    { \"productId\": \"{{createdProductId}}\", \"quantity\": 1 }\n  ],\n  \"paymentMethod\": \"upi\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/orders/checkout"
+          }
+        },
+        {
+          "name": "Track Order by Order Number",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/orders/AXL-123456"
+          }
+        },
+        {
+          "name": "Get Vendor Isolated Orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{vendorToken}}" }],
+            "url": "{{baseUrl}}/api/v1/orders/vendor"
+          }
+        },
+        {
+          "name": "Update Vendor Sub-Order Fulfillment Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendorToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"shipped\",\n  \"trackingNumber\": \"TRK-VND-99123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/orders/{{createdOrderId}}/vendor-status"
+          }
+        }
+      ]
     }
   ]
 }
