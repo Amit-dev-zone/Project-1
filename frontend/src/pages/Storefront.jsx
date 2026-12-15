@@ -14,6 +14,7 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import { productService } from '../api/productService';
+import { resolveImageUrl } from '../api/client';
 import { useCart } from '../context/CartContext';
 import Navbar from '../components/Navbar';
 import FilterSidebar from '../components/FilterSidebar';
@@ -461,7 +462,7 @@ export default function Storefront() {
                         <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-slate-800/70 mb-3.5">
                           {product.imageUrl ? (
                             <img
-                              src={product.imageUrl}
+                              src={resolveImageUrl(product.imageUrl)}
                               alt={product.title}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                               loading="lazy"

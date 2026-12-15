@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { productService } from '../api/productService';
+import { resolveImageUrl } from '../api/client';
 import {
   ArrowLeft,
   Upload,
@@ -77,7 +78,7 @@ export const ProductForm = () => {
           }
 
           if (p.imageUrl) {
-            setImagePreview(`http://localhost:5000${p.imageUrl}`);
+            setImagePreview(resolveImageUrl(p.imageUrl));
           }
         }
       } catch (err) {

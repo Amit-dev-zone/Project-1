@@ -16,6 +16,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { resolveImageUrl } from '../api/client';
 import Navbar from '../components/Navbar';
 
 export default function CartPage() {
@@ -235,7 +236,7 @@ export default function CartPage() {
                             <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-800 border border-slate-700/60 overflow-hidden shrink-0 flex items-center justify-center">
                               {item.imageUrl ? (
                                 <img
-                                  src={item.imageUrl}
+                                  src={resolveImageUrl(item.imageUrl)}
                                   alt={item.title}
                                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                 />

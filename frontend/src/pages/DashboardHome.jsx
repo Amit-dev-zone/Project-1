@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { productService } from '../api/productService';
+import { resolveImageUrl } from '../api/client';
 import {
   Package,
   Layers,
@@ -198,7 +199,7 @@ export const DashboardHome = () => {
                           <div className="w-10 h-10 rounded-lg bg-slate-800 border border-slate-700/60 overflow-hidden flex items-center justify-center shrink-0">
                             {product.imageUrl ? (
                               <img
-                                src={`http://localhost:5000${product.imageUrl}`}
+                                src={resolveImageUrl(product.imageUrl)}
                                 alt={product.title}
                                 className="w-full h-full object-cover"
                                 onError={(e) => {

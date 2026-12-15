@@ -13,6 +13,7 @@ import {
   Package,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { resolveImageUrl } from '../api/client';
 
 export default function ProductDetailModal({ product, isOpen, onClose }) {
   const { addToCart, getItemQuantity } = useCart();
@@ -104,7 +105,7 @@ export default function ProductDetailModal({ product, isOpen, onClose }) {
             <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-slate-800 border border-slate-700/60 flex items-center justify-center group">
               {product.imageUrl ? (
                 <img
-                  src={product.imageUrl}
+                  src={resolveImageUrl(product.imageUrl)}
                   alt={product.title}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
