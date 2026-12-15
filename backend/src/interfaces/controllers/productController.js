@@ -1,6 +1,7 @@
 class ProductController {
-  constructor({ productService }) {
+  constructor({ productService, cloudinaryService }) {
     this.productService = productService;
+    this.cloudinaryService = cloudinaryService;
 
     this.getPublicProducts = this.getPublicProducts.bind(this);
     this.createProduct = this.createProduct.bind(this);
@@ -45,7 +46,7 @@ class ProductController {
       const { title, description, price, stock, category, status } = req.body;
 
       const imageUrl = req.file
-        ? `/uploads/products/${req.file.filename}`
+        ? await this.cloudinaryService.uploadImage(req.file.buffer, req.file.mimetype)
         : req.body.imageUrl || '';
 
       const productData = {
@@ -120,7 +121,10 @@ class ProductController {
       if (status !== undefined) updateData.status = status;
 
       if (req.file) {
-        updateData.imageUrl = `/uploads/products/${req.file.filename}`;
+        updateData.imageUrl = await this.cloudinaryService.uploadImage(
+          req.file.buffer,
+          req.file.mimetype
+        );
       } else if (req.body.imageUrl !== undefined) {
         updateData.imageUrl = req.body.imageUrl;
       }

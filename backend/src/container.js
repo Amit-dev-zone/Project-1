@@ -9,6 +9,7 @@ const OrderRepository = require('./infrastructure/repositories/OrderRepository')
 const PasswordHasher = require('./infrastructure/security/PasswordHasher');
 const TokenService = require('./infrastructure/security/TokenService');
 const PaymentService = require('./infrastructure/services/PaymentService');
+const CloudinaryService = require('./infrastructure/services/CloudinaryService');
 
 const UserService = require('./application/services/UserService');
 const ProductService = require('./application/services/ProductService');
@@ -22,6 +23,7 @@ const OrderController = require('./interfaces/controllers/orderController');
 const passwordHasher = new PasswordHasher();
 const tokenService = new TokenService();
 const paymentService = new PaymentService();
+const cloudinaryService = new CloudinaryService();
 
 const userRepository = new UserRepository(UserModel);
 const productRepository = new ProductRepository(ProductModel);
@@ -50,6 +52,7 @@ const authController = new AuthController({
 
 const productController = new ProductController({
   productService,
+  cloudinaryService,
 });
 
 const orderController = new OrderController({
@@ -64,6 +67,7 @@ module.exports = {
   passwordHasher,
   tokenService,
   paymentService,
+  cloudinaryService,
   userService,
   productService,
   orderService,
