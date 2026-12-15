@@ -59,7 +59,7 @@ This platform serves as a launch kit for scalable multi-vendor marketplaces, all
 - [x] **Mock Payment Gateway (`PaymentService.js`)**: Supports Card (`TXN_CARD_*`), UPI (`TXN_UPI_*`), and COD (`COD_*`), with deterministic card decline simulation (`402`).
 - [x] **Vendor Order Fulfillment Portal (`VendorOrders.jsx`)**: RBAC-protected `/dashboard/orders` view showing isolated vendor sub-orders, revenue KPIs, and dispatch/tracking updates.
 - [x] **Live Checkout & Order Tracking (`CheckoutPage.jsx`, `OrderTrackingPage.jsx`)**: End-to-end backend checkout integration and `/orders/:orderNumber` live package tracker.
-- [x] **UI/UX Polish & Deployment Packaging**: Global `ErrorBoundary`, responsive mobile navigation drawer, `Dockerfile`s, Nginx SPA proxy config, and `docker-compose.yml`.
+- [x] **UI/UX Polish & Cloud Deployment**: Global `ErrorBoundary`, responsive mobile navigation drawer, Vercel SPA routing (`vercel.json`), and Render + MongoDB Atlas production configuration.
 
 ---
 
@@ -181,12 +181,9 @@ npm run dev
 ```
 *Frontend runs on `http://localhost:3000` with proxy configured to backend.*
 
-### 3. Docker Compose Production Deployment
-Launch MongoDB, Backend API, and Frontend Nginx container with one command:
-```powershell
-docker compose up --build -d
-```
-*Frontend is served on `http://localhost:3000` with `/api` and `/uploads` proxied to Backend (`:5000`).*
+### 3. Cloud Production Deployment (Render + Vercel + MongoDB Atlas)
+- **Backend**: Deployed on Render (`backend/` root, `npm install` → `npm start`) connected to MongoDB Atlas.
+- **Frontend**: Deployed on Vercel (`frontend/` root, `npm run build` → `dist/`) with `vercel.json` SPA rewrites and `VITE_API_URL` pointing to the Render API.
 
 ---
 
